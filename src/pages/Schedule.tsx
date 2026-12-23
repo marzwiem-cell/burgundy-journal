@@ -48,10 +48,10 @@ function Week({ day, onOpen }: { day: string; onOpen: (d: string) => void }) {
   const [w, set] = useState(weekStart(day))
   return (
     <><PeriodNav label={`${fmt(w, 'short')} to ${fmt(addDays(w, 6), 'short')}`} onPrev={() => set(addDays(w, -7))} onNext={() => set(addDays(w, 7))} onToday={() => set(weekStart(day))} />
-      <div className="mt-5">{range(w, 7).map(d => {
+      <div className="leaf mt-5 overflow-hidden px-4 sm:px-6">{range(w, 7).map(d => {
         const t = dayType(d), s = shiftOn(d), extra = plan(d).filter(i => ['appointment', 'movement', 'film', 'routine'].includes(i.kind))
         return (
-          <button key={d} onClick={() => onOpen(d)} className="grid w-full grid-cols-[4.2rem_1fr] items-start gap-x-4 border-t border-line py-4 text-left transition-colors last:border-b hover:bg-beige/50 sm:grid-cols-[6rem_11rem_1fr] sm:gap-x-6">
+          <button key={d} onClick={() => onOpen(d)} className="grid w-full grid-cols-[4.2rem_1fr] items-start gap-x-4 border-t border-line py-4 text-left transition-colors first:border-0 hover:bg-beige/50 sm:grid-cols-[6rem_11rem_1fr] sm:gap-x-6">
             <span className={d === day ? 'text-wine' : ''}><span className="num block text-2xl">{+d.slice(8)}</span><span className="small">{DOW[dow(d)]}{d === day ? ', today' : ''}</span></span>
             <span><span className="flex items-center gap-2"><Dot t={t} />{TYPE_LABEL[t]}</span><span className="muted small mt-1 block">{s ? `${s.start} to ${s.end}` : ''}{nightBefore(d) ? <span className="block">Sleep until about {hm(dayStart(d))}</span> : ''}</span></span>
             <span className="col-start-2 mt-1 flex flex-wrap gap-2 sm:col-start-3 sm:mt-0">{extra.map(i => <span key={i.id} className="tag !whitespace-normal">{i.at && <b className="font-medium">{hm(i.at)}</b>}{i.title}</span>)}</span>
@@ -106,8 +106,8 @@ function Templates() {
     <><div className="flex flex-wrap items-center justify-between gap-4"><Chips label="Day type" value={t} onChange={v => v && setT(v)} options={[['work', TYPE_LABEL.work], ['recovery', TYPE_LABEL.recovery], ['free', TYPE_LABEL.free]]} />
       <Button v="text" onClick={async () => { if (await ask({ title: 'Restore the original template?', body: `Your changes to “${TYPE_LABEL[t]}” will be replaced.`, yes: 'Restore' })) { save(DEFAULT_TEMPLATES[t]); toast('Original template restored.') } }}>Restore original</Button></div>
       <p className="note mt-4">Times are set relative to your day, never to the clock. If you wake at three in the afternoon, everything moves with you.</p>
-      <ul className="mt-6">{list.map((b, i) => (
-        <li key={b.id} className="border-t border-line py-4"><div className="flex items-start gap-2"><div className="min-w-0 flex-1"><AutoText aria-label="Name" value={b.title} onSave={v => up(i, { title: v || 'Untitled' })} className="ruled font-display !min-h-9 text-lg" /><AutoText aria-label="Note" value={b.note ?? ''} placeholder="Note" onSave={v => up(i, { note: v })} className="ruled small !min-h-9 !border-0 text-soft" /></div>
+      <ul className="leaf mt-6 px-4 sm:px-6">{list.map((b, i) => (
+        <li key={b.id} className="border-t border-line py-4 first:border-0"><div className="flex items-start gap-2"><div className="min-w-0 flex-1"><AutoText aria-label="Name" value={b.title} onSave={v => up(i, { title: v || 'Untitled' })} className="ruled font-display !min-h-9 text-lg" /><AutoText aria-label="Note" value={b.note ?? ''} placeholder="Note" onSave={v => up(i, { note: v })} className="ruled small !min-h-9 !border-0 text-soft" /></div>
           <span className="flex"><IconBtn label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={16} /></IconBtn><IconBtn label="Move down" disabled={i === list.length - 1} onClick={() => move(i, 1)}><ArrowDown size={16} /></IconBtn><IconBtn label={`Remove ${b.title}`} onClick={() => { save(list.filter((_, j) => j !== i)); toast('Removed.', () => save(list)) }}><Trash2 size={16} /></IconBtn></span></div>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm"><Input type="number" step={15} aria-label="Minutes from the anchor" className="!w-24" value={Math.abs(b.offset)} onText={v => up(i, { offset: (b.anchor === 'sleep' ? -1 : b.offset < 0 ? -1 : 1) * Math.abs(+v || 0) })} /><span className="muted">min</span>
             {b.anchor === 'shiftStart' && <Select aria-label="Before or after" className="!w-28" value={b.offset < 0 ? 'b' : 'a'} options={[['b', 'before'], ['a', 'after']]} onChange={v => up(i, { offset: Math.abs(b.offset) * (v === 'b' ? -1 : 1) })} />}
@@ -146,6 +146,6 @@ function Reset({ day, onShift }: { day: string; onShift: (d: string) => void }) 
     ['let', 'Decide what can wait', <AutoText lines={2} aria-label="What can wait" value={notes.let ?? ''} onSave={v => save({ let: v })} placeholder="You do not have to carry all of it this week" />],
   ]
   return <><PeriodNav label={`Week of ${fmt(w, 'short')}`} onPrev={() => set(addDays(w, -7))} onNext={() => set(addDays(w, 7))} /><p className="note mt-3">Ten quiet minutes, whenever suits you. Skip any step you like.</p>
-    <ol className="mt-6">{steps.map(([k, t, el]) => <li key={k} className="grid grid-cols-[auto_1fr] gap-x-4 border-t border-line py-5"><Check label={`${t} done`} checked={!!notes[k + 'Done']} onChange={v => save({ [k + 'Done']: v })} /><div className="min-w-0"><h3 className="mb-3">{t}</h3>{el}</div></li>)}</ol>
+    <ol className="leaf mt-6 px-4 sm:px-6">{steps.map(([k, t, el]) => <li key={k} className="grid grid-cols-[auto_1fr] gap-x-4 border-t border-line py-5 first:border-0"><Check label={`${t} done`} checked={!!notes[k + 'Done']} onChange={v => save({ [k + 'Done']: v })} /><div className="min-w-0"><h3 className="mb-3">{t}</h3>{el}</div></li>)}</ol>
     <div className="mt-3 flex gap-3"><Button v="quiet" onClick={() => onShift(w)}>Add a shift with other hours</Button><Button v="text" onClick={() => go('/schedule/week')}>See the week</Button></div></>
 }

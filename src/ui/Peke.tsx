@@ -19,7 +19,7 @@ function Head({ asleep, tilt = 0 }: { asleep?: boolean; tilt?: number }) {
       {asleep ? (
         <path d="M41 46c2.500 2.600 7 2.600 9.500 0M69.500 46c2.500 2.600 7 2.600 9.500 0" fill="none" stroke={FUR} strokeWidth="1.5" />
       ) : (
-        <g><circle cx="45.500" cy="45" r="5" fill="#1d0f0b" stroke={FUR} strokeWidth=".7" /><circle cx="74.500" cy="45" r="5" fill="#1d0f0b" stroke={FUR} strokeWidth=".7" /><circle cx="47.300" cy="43" r="1.700" fill="#fdf6e9" /><circle cx="76.300" cy="43" r="1.700" fill="#fdf6e9" /></g>
+        <g className="eyes"><circle cx="45.500" cy="45" r="5" fill="#1d0f0b" stroke={FUR} strokeWidth=".7" /><circle cx="74.500" cy="45" r="5" fill="#1d0f0b" stroke={FUR} strokeWidth=".7" /><circle cx="47.300" cy="43" r="1.700" fill="#fdf6e9" /><circle cx="76.300" cy="43" r="1.700" fill="#fdf6e9" /></g>
       )}
       <path d="M55 45.500c0-2 10-2 10 0 0 2.400-3 4.200-5 4.200s-5-1.800-5-4.200z" fill="#120806" stroke={DEEP} strokeWidth=".6" />
       <path d="M60 50v3.200M60 53.200c-2 3-7 3.600-10.500 1.300M60 53.200c2 3 7 3.600 10.500 1.300" fill="none" stroke={DEEP} strokeWidth="1.1" />
@@ -31,10 +31,10 @@ const Fur = ({ d }: { d: string }) => <path d={d} fill="none" stroke={LINE} stro
 
 export function Peke({ pose = 'sit', className }: { pose?: PekePose; className?: string }) {
   if (pose === 'peek') return (
-    <svg viewBox="8 10 104 62" className={className} role="img" aria-label="A Pekingese looking over the page"><Head /><path d="M44 71c0-6 12-6 12 0M64 71c0-6 12-6 12 0" fill={FUR} stroke={LINE} strokeWidth="1.300" /></svg>
+    <svg viewBox="8 10 104 62" className={`peke ${className ?? ''}`} role="img" aria-label="A Pekingese looking over the page"><Head /><path d="M44 71c0-6 12-6 12 0M64 71c0-6 12-6 12 0" fill={FUR} stroke={LINE} strokeWidth="1.300" /></svg>
   )
   if (pose === 'sleep') return (
-    <svg viewBox="4 22 172 82" className={className} role="img" aria-label="A Pekingese asleep">
+    <svg viewBox="4 22 172 82" className={`peke ${className ?? ''}`} role="img" aria-label="A Pekingese asleep">
       <g strokeLinejoin="round" strokeLinecap="round">
         <path d="M60 98c-8-20 4-45 34-50 28-4 54 8 60 28 3 9 1 17-5 22z" fill={FUR} stroke={LINE} strokeWidth="1.300" />
         <path d="M120 60c12-14 32-14 42-2 10 13 8 31-6 38-10 4-26 3-34-1 10-1 18-5 20-12 2-9-9-17-22-23z" fill={DEEP} stroke={LINE} strokeWidth="1.300" />
@@ -45,11 +45,11 @@ export function Peke({ pose = 'sit', className }: { pose?: PekePose; className?:
     </svg>
   )
   return (
-    <svg viewBox="4 8 124 124" className={className} role="img" aria-label={pose === 'read' ? 'A Pekingese with a book' : 'A Pekingese sitting politely'}>
+    <svg viewBox="4 8 124 124" className={`peke ${className ?? ''}`} role="img" aria-label={pose === 'read' ? 'A Pekingese with a book' : 'A Pekingese sitting politely'}>
       <g strokeLinejoin="round" strokeLinecap="round">
         {/* plume tail */}
-        <path d="M86 112c16 2 31-6 34-22 2-12-5-23-15-25 3 5 3 9 1 13-3-3-6-4-10-4 4 5 4 11 0 16-4 6-10 9-14 10z" fill={DEEP} stroke={LINE} strokeWidth="1.300" />
-        <Fur d="M108 70c5 8 4 19-3 27M112 78c2 9-2 18-10 23M100 78c3 7 1 14-5 19" />
+        <g className="tail"><path d="M86 112c16 2 31-6 34-22 2-12-5-23-15-25 3 5 3 9 1 13-3-3-6-4-10-4 4 5 4 11 0 16-4 6-10 9-14 10z" fill={DEEP} stroke={LINE} strokeWidth="1.300" />
+        <Fur d="M108 70c5 8 4 19-3 27M112 78c2 9-2 18-10 23M100 78c3 7 1 14-5 19" /></g>
         {/* body and mane */}
         <path d="M34 62c-7 12-11 27-9 41 1 9 4 16 8 20h54c5-4 8-12 8-21 0-14-4-28-10-40z" fill={FUR} stroke={LINE} strokeWidth="1.300" />
         <path d="M30 60c-5 9-6 17-4 26 3-1 5-3 7-5 0 6 2 11 6 16 2-2 4-5 5-8 3 6 9 12 16 16 7-4 13-10 16-16 1 3 3 6 5 8 4-5 6-10 6-16 2 2 4 4 7 5 2-9 1-17-4-26z" fill="#f1dfc3" stroke={LINE} strokeWidth="1.100" />

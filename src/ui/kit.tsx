@@ -3,6 +3,9 @@ import { ChevronLeft, ChevronRight, Star, X, ImagePlus, Trash2 } from 'lucide-re
 import { delFile, getFile, putPhoto, type Rec } from '../lib/store'
 import { addDays, addMonths, daysIn, DOW, dow, fmt, today } from '../lib/time'
 import { Peke, type PekePose } from './Peke'
+import { Ico, Motif } from './art'
+import type { IconName } from '../data/icons'
+import type { MotifName } from '../data/motifs'
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ')
 
@@ -40,7 +43,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
       <div role="status" aria-live="polite" popover="manual" ref={el => { if (el && ts.length) { try { el.hidePopover(); el.showPopover() } catch { /* older browsers show it inline */ } } }}
         className="fixed inset-x-0 top-auto bottom-24 z-[90] m-0 mx-auto w-fit max-w-[92vw] flex-col gap-2 border-0 bg-transparent p-0 lg:bottom-8" style={{ display: ts.length ? 'flex' : 'none' }}>
         {ts.map(t => (
-          <div key={t.id} className="flex items-center gap-4 rounded-sm px-4 py-3 text-[0.94rem] shadow-xl" style={{ background: '#430c1a', color: '#f8efe1' }}>
+          <div key={t.id} className="toast flex items-center gap-4 rounded-full px-5 py-3 text-[0.94rem] shadow-xl" style={{ background: 'linear-gradient(160deg,#6d1a2e,#430c1a)', color: '#f8efe1' }}>
             <span>{t.m}</span>
             {t.undo && <button className="underline underline-offset-4" onClick={() => { t.undo!(); setTs(x => x.filter(y => y.id !== t.id)) }}>Undo</button>}
           </div>
@@ -83,7 +86,7 @@ export function AutoText({ value, onSave, lines, className, ...p }: { value: str
   useEffect(() => { const t = setTimeout(flush, 600); return () => clearTimeout(t) }, [v, flush])
   useEffect(() => { addEventListener('pagehide', flush); return () => { removeEventListener('pagehide', flush); flush() } }, [flush])
   const q = { ...p, value: v, onBlur: flush, onChange: (e: any) => { cur.current = e.target.value; set(e.target.value) } }
-  return lines ? <textarea rows={lines} {...q} className={cx('input', className)} style={{ minHeight: 0 }} /> : <input {...q} className={cx('input', className)} />
+  return lines ? <textarea rows={lines} {...q} onKeyDown={lines === 1 ? e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } } : undefined} className={cx('input', className)} style={{ minHeight: 0, ...(lines === 1 && { fieldSizing: 'content', resize: 'none', overflow: 'hidden' } as object) }} /> : <input {...q} className={cx('input', className)} />
 }
 export function Select({ value, onChange, options, className, ...p }: { value: string; onChange: (v: string) => void; options: readonly (string | [string, string])[]; className?: string; 'aria-label'?: string; id?: string }) {
   return <select {...p} className={cx('input', className)} value={value} onChange={e => onChange(e.target.value)}>{options.map(o => { const [v, l] = typeof o === 'string' ? [o, o] : o; return <option key={v} value={v}>{l}</option> })}</select>
@@ -101,10 +104,13 @@ export function Stars({ value = 0, onChange, size = 18 }: { value?: number; onCh
   if (!onChange) return value ? <span role="img" aria-label={`${value} out of 5`} className="inline-flex gap-0.5">{[1, 2, 3, 4, 5].map(i => <Star key={i} size={size} strokeWidth={1.3} color="var(--gold)" fill={i <= value ? 'var(--gold)' : 'none'} />)}</span> : null
   return <div role="group" aria-label="Rating" className="-ml-1.5 flex">{[1, 2, 3, 4, 5].map(i => <button type="button" key={i} aria-label={`${i} out of 5`} aria-pressed={value === i} className="p-1.5" onClick={() => onChange(value === i ? 0 : i)}><Star size={size + 4} strokeWidth={1.3} color="var(--gold)" fill={i <= value ? 'var(--gold)' : 'none'} /></button>)}</div>
 }
-export function Tabs({ tabs, value, onChange, label }: { tabs: [string, string][]; value: string; onChange: (v: string) => void; label: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => { const r = ref.current, a = r?.querySelector<HTMLElement>('[aria-selected=true]'); if (r && a) r.scrollLeft = a.offsetLeft - r.offsetLeft - (r.clientWidth - a.offsetWidth) / 2 }, [value])
-  return <div ref={ref} role="tablist" aria-label={label} className="tabs mb-8">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)}>{l}</button>)}</div>
+export function Tabs({ tabs, value, onChange, label, icons }: { tabs: [string, string][]; value: string; onChange: (v: string) => void; label: string; icons?: Record<string, IconName> }) {
+  const ref = useRef<HTMLDivElement>(null), [g, setG] = useState<{ x: number; w: number }>()
+  useEffect(() => {
+    const r = ref.current, f = () => { const a = r?.querySelector<HTMLElement>('[aria-selected=true]'); if (!r || !a) return; r.scrollLeft = a.offsetLeft - (r.clientWidth - a.offsetWidth) / 2; if (!icons) setG({ x: a.offsetLeft, w: a.offsetWidth }) }
+    f(); const o = new ResizeObserver(f); if (r) o.observe(r); return () => o.disconnect()
+  }, [value, !icons, tabs.length]) // eslint-disable-line
+  return <div ref={ref} role="tablist" aria-label={label} className={cx('tabs mb-8', icons && 'pictured')}>{g && <i className="glider" style={{ width: g.w, transform: `translateX(${g.x}px)` }} />}{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)}>{icons?.[k] && <Ico n={icons[k]} size={30} sw={1.2} />}{l}</button>)}</div>
 }
 export const Meter = ({ value, max, label }: { value: number; max: number; label: string }) => <div className="meter" role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={Math.round(max)}><i style={{ width: `${max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0}%` }} /></div>
 
@@ -130,7 +136,7 @@ export function PhotoField({ value, onChange, label = 'Photo' }: { value?: strin
   return (
     <div className="field"><span>{label}</span>
       <div className="flex items-center gap-3">
-        {value && <Photo id={value} alt="" className="h-20 w-20 rounded-sm" />}
+        {value && <Photo id={value} alt="" className="h-20 w-20 rounded-2xl" />}
         <label htmlFor={id} className="btn btn-quiet btn-sm focus-within:outline-2 focus-within:outline-gold"><ImagePlus size={16} strokeWidth={1.5} />{busy ? 'Saving photo' : value ? 'Replace' : 'Choose a photo'}
           <input id={id} type="file" accept="image/*" className="sr-only" disabled={busy} onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setBusy(true); try { onChange(await putPhoto(f)) } catch (x: any) { toast(x.message) } setBusy(false) }} /></label>
         {value && <IconBtn label="Remove photo" onClick={() => onChange('')}><Trash2 size={17} strokeWidth={1.5} /></IconBtn>}
@@ -180,14 +186,17 @@ export function RecForm({ title, fields, value, onSave, onClose, onDelete, saveL
 }
 
 /* ---------- page furniture ---------- */
-export function PageHead({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
-  return <header className="mb-8 border-b border-line pb-6 lg:mb-10"><div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4"><div><h1>{title}</h1>{sub && <p className="note mt-3 text-[1rem]">{sub}</p>}</div>{children && <div className="flex flex-wrap gap-3">{children}</div>}</div></header>
+/** The drawing at the head of each room. */
+const ART: Record<string, MotifName> = { schedule: 'calendar', wellness: 'care', cycle: 'cycle', spiritual: 'spiritual', cinema: 'cinema', library: 'library', finances: 'finance', dates: 'calendar', memories: 'memories', review: 'review', pet: 'pet', work: 'work', settings: 'settings', habits: 'habits', wishes: 'wishlist', groceries: 'groceries', vision: 'memories' }
+export function PageHead({ title, sub, children, motif }: { title: ReactNode; sub?: ReactNode; children?: ReactNode; motif?: MotifName | '' }) {
+  const [, a, b] = location.hash.split('/'), m = motif ?? (a === 'wellness' && (b === 'walking' || b === 'workout') ? 'move' : ART[(a ?? '').split('?')[0]])
+  return <header className="mb-7 lg:mb-9"><div className="flex items-start justify-between gap-4"><div className="min-w-0"><h1>{title}</h1>{sub && <p className="note mt-3 text-[1rem]">{sub}</p>}</div>{m && <Motif n={m} className="mt-1 max-sm:w-[5.2rem] lg:w-32" />}</div>{children && <div className="mt-5 flex flex-wrap gap-3">{children}</div>}</header>
 }
 export function Section({ title, action, children, className, note }: { title: string; action?: ReactNode; children: ReactNode; className?: string; note?: ReactNode }) {
   return <section className={cx('mt-12 first:mt-0', className)}><div className="mb-4 flex min-h-10 items-end justify-between gap-4"><h2>{title}</h2>{action}</div>{note && <p className="note mb-4">{note}</p>}{children}</section>
 }
 export function Empty({ title, children, action, pose = 'sit' }: { title: string; children?: ReactNode; action?: ReactNode; pose?: PekePose }) {
-  return <div className="flex flex-wrap items-center gap-x-7 gap-y-4 border-y border-line py-7"><Peke pose={pose} className="h-24 w-auto flex-none" /><div className="min-w-[14rem] flex-1"><h3>{title}</h3>{children && <p className="note mt-1.5">{children}</p>}{action && <div className="mt-4">{action}</div>}</div></div>
+  return <div className="leaf pad flex flex-wrap items-center gap-x-7 gap-y-4"><Peke pose={pose} className="h-24 w-auto flex-none" /><div className="min-w-[14rem] flex-1"><h3>{title}</h3>{children && <p className="note mt-1.5">{children}</p>}{action && <div className="mt-4">{action}</div>}</div></div>
 }
 export const Loading = ({ what = 'Turning the page' }: { what?: string }) => <div className="flex items-center gap-4 py-16 text-soft" role="status"><Peke pose="peek" className="h-12 w-auto animate-pulse" /><span>{what}…</span></div>
 export function PeriodNav({ label, onPrev, onNext, onToday }: { label: string; onPrev: () => void; onNext: () => void; onToday?: () => void }) {

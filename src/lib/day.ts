@@ -135,7 +135,7 @@ export function useToday() {
   const live = nowW()
   return { now: live > n ? live : n, day: dayOf(live) }
 }
-export interface DayRec extends Rec { priorities?: { text: string; note?: string; done?: boolean }[]; feeling?: string; need?: string; grateful?: string; done?: Record<string, boolean>; skin?: Record<string, Record<string, boolean>>; prayers?: Record<string, boolean>; adhkar?: Record<string, Record<string, number>>; habits?: Record<string, boolean>; type?: DayType }
+export interface DayRec extends Rec { priorities?: { text: string; note?: string; done?: boolean }[]; feeling?: string; need?: string; grateful?: string; done?: Record<string, boolean>; skin?: Record<string, Record<string, boolean>>; prayers?: Record<string, boolean>; adhkar?: Record<string, Record<string, number>>; habits?: Record<string, boolean>; own?: Record<string, number>; quran?: Record<string, boolean>; gentle?: boolean; mood?: string; type?: DayType }
 export const useDay = (d: string): DayRec => useColl<DayRec>('days').find(r => r.id === d) ?? { id: d }
 export const patchDay = (d: string, p: Partial<DayRec>) => put('days', { ...get('days', d), ...p, id: d })
 

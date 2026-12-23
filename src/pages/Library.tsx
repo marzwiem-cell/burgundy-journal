@@ -12,9 +12,9 @@ import { Peke } from '../ui/Peke'
 export const SHELF: [Shelf, string][] = [['want', 'Want to Read'], ['reading', 'Currently Reading'], ['finished', 'Finished'], ['paused', 'Paused']]
 export function BookCover({ b, className }: { b: Partial<Book>; className?: string }) {
   const [bad, set] = useState('')
-  if (b.photo) return <Photo id={b.photo} alt={`Cover of ${b.title}`} className={cx('aspect-[2/3] w-full rounded-[2px] shadow-md', className)} />
-  if (b.cover && bad !== b.cover) return <img src={b.cover} alt={`Cover of ${b.title}`} loading="lazy" onError={() => set(b.cover!)} className={cx('aspect-[2/3] w-full rounded-[2px] bg-beige object-cover shadow-md', className)} />
-  return <span className={cx('flex aspect-[2/3] w-full flex-col justify-between rounded-[2px] p-3 shadow-md', className)} style={{ background: '#5a1626', color: '#f0dfcf' }}><span className="font-display line-clamp-5 leading-tight">{b.title}</span><span className="line-clamp-2 text-xs opacity-80">{b.authors}</span></span>
+  if (b.photo) return <Photo id={b.photo} alt={`Cover of ${b.title}`} className={cx('aspect-[2/3] w-full rounded-[5px] shadow-md', className)} />
+  if (b.cover && bad !== b.cover) return <img src={b.cover} alt={`Cover of ${b.title}`} loading="lazy" onError={() => set(b.cover!)} className={cx('aspect-[2/3] w-full rounded-[5px] bg-beige object-cover shadow-md', className)} />
+  return <span className={cx('flex aspect-[2/3] w-full flex-col justify-between rounded-[5px] p-3 shadow-md', className)} style={{ background: '#5a1626', color: '#f0dfcf' }}><span className="font-display line-clamp-5 leading-tight">{b.title}</span><span className="line-clamp-2 text-xs opacity-80">{b.authors}</span></span>
 }
 const BF: F[] = [{ k: 'title', label: 'Title', req: true }, { k: 'authors', label: 'Author' }, { k: 'pages', label: 'Pages', t: 'number', half: true, min: 1 }, { k: 'year', label: 'Year', half: true }, { k: 'status', label: 'Shelf', t: 'select', opts: SHELF }, { k: 'photo', label: 'Cover', t: 'photo' }, { k: 'started', label: 'Started', t: 'date', half: true }, { k: 'finished', label: 'Finished', t: 'date', half: true }, { k: 'desc', label: 'About the book', t: 'area' }]
 

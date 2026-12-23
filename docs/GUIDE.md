@@ -15,6 +15,16 @@ On an iPhone, add it to the home screen *before* writing in it: the home screen 
 - Tap **Going to sleep** on Home, and **I'm awake** when you get up. The new day, the water and the priorities begin then.
 - The day after a night is treated as recovery, and workouts are not suggested on it.
 
+## Every day
+
+- **The rings** on Home fill as you go: prayers, Qur'an, adhkar, water, walking and skincare. Tap one to open its page.
+- **Gentle day** puts everything but the essentials away for a hard day. Tap it again to bring the full page back.
+- **Habits** keeps your own small habits. Each day grows a stem in the garden of the month.
+- **Nature sounds** plays rain, sea, a garden, a fire or soft white noise, and stops by itself after the time you choose. A phone may silence it when the screen locks.
+- **Wishlist** and **Groceries** are in **More**. In Groceries, write several things at once with commas. When you finish shopping you can record what it cost.
+- **Spiritual Corner, Qur'an, Open the Qur'an** shows the printed pages in the reading of Qalun and remembers your page.
+- **Settings, Look** has the evening colours, which can follow the sun, and how much the pages move: Lively, Calm or Still.
+
 ## Private pages
 
 - **Cycle Studio** can be renamed "Notes" in the menu, protected with a passcode, hidden, exported or deleted.

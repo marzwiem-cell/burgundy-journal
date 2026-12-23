@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Pause, Play, Plus, RotateCcw, Undo2 } from 'lucide-react'
 import { ADHKAR, ayahUrl, type Dhikr } from '../data/adhkar'
@@ -6,15 +6,22 @@ import { patchDay, useDay, useNow } from '../lib/day'
 import { METHODS, PRAYERS, prayerTimes } from '../lib/prayer'
 import { del, get, put, setSettings, useColl, useRec, useSettings, useSorted, type Rec } from '../lib/store'
 import { addDays, fmt, hm } from '../lib/time'
-import { AutoText, Button, Check, Chips, cx, Empty, ExtLink, Field, IconBtn, Input, Meter, MonthGrid, PageHead, PeriodNav, RecForm, Section, Select, Switch, Tabs, useMonth, useUI, type F } from '../ui/kit'
+import { AutoText, Button, Chips, cx, Empty, ExtLink, Field, IconBtn, Input, Loading, Meter, MonthGrid, PageHead, PeriodNav, RecForm, Section, Select, Switch, Tabs, useMonth, useUI, type F } from '../ui/kit'
 import { Figures } from '../ui/charts'
+import { Ico, LinkTile, Roll, Strand, Tile } from '../ui/art'
+import { burst, fall } from '../ui/alive'
+import { adhkarDone } from '../lib/habits'
+import { praise } from '../lib/words'
+import type { IconName } from '../data/icons'
+const Mushaf = lazy(() => import('./Mushaf'))
+const PICS: Record<string, IconName> = { prayer: 'spiritual', adhkar: 'sabah', misbaha: 'mesbaha', istighfar: 'istighfar', quran: 'quran', writing: 'dua', preferences: 'settings' }
 
 export default function Spiritual() {
   const s = useSettings(), rest = s.spirit.pause, showPrayer = s.spirit.prayers, { tab = showPrayer ? 'prayer' : 'adhkar' } = useParams(), go = useNavigate()
   const tabs: [string, string][] = [...(showPrayer ? [['prayer', rest ? 'Rest' : 'Prayer'] as [string, string]] : []), ['adhkar', 'Morning and evening'], ['misbaha', 'Misbaha'], ['istighfar', 'Istighfar'], ['quran', 'Qur’an'], ['writing', 'Duas and reflections'], ['preferences', 'Preferences']]
   return <><PageHead title="Spiritual Corner" sub="A quiet place, whatever the hour. Nothing here is measured against anyone, including yesterday’s you." />
-    <Tabs label="Spiritual" value={tab} onChange={k => go(`/spiritual/${k}`)} tabs={tabs} />
-    {tab === 'prayer' && (rest ? <Resting /> : <Prayer />)}{tab === 'adhkar' && <Adhkar />}{tab === 'misbaha' && <Counter key="m" kind="misbaha" />}{tab === 'istighfar' && <Counter key="i" kind="istighfar" />}{tab === 'quran' && <Quran />}{tab === 'writing' && <Writing />}{tab === 'preferences' && <Preferences />}</>
+    <Tabs label="Spiritual" icons={{ ...PICS, prayer: rest ? 'cycle' : 'spiritual' }} value={tab === 'mushaf' ? 'quran' : tab} onChange={k => go(`/spiritual/${k}`)} tabs={tabs} />
+    {tab === 'prayer' && (rest ? <Resting /> : <Prayer />)}{tab === 'adhkar' && <Adhkar />}{tab === 'misbaha' && <Counter key="m" kind="misbaha" />}{tab === 'istighfar' && <Counter key="i" kind="istighfar" />}{tab === 'quran' && <Quran />}{tab === 'mushaf' && <Suspense fallback={<Loading what="Opening the Qur’an" />}><Mushaf /></Suspense>}{tab === 'writing' && <Writing />}{tab === 'preferences' && <Preferences />}</>
 }
 
 /* ---------- prayer ---------- */
@@ -24,33 +31,48 @@ function RestSwitch() {
 }
 function Resting() {
   const go = useNavigate()
-  return <div className="max-w-3xl"><Empty title="Prayer is resting for now" pose="sleep" action={<div className="flex flex-wrap gap-3"><Button onClick={() => go('/spiritual/adhkar')}>Open the adhkar</Button><Button v="quiet" onClick={() => go('/spiritual/misbaha')}>Open the misbaha</Button></div>}>There is nothing to make up here and nothing to track. Come back to this page whenever you are ready.</Empty><div className="mt-8"><RestSwitch /></div></div>
+  return <div className="max-w-3xl"><Empty title="Prayer is resting for now" pose="sleep" action={<div className="flex flex-wrap gap-3"><Button onClick={() => go('/spiritual/adhkar')}>Open the adhkar</Button><Button v="quiet" onClick={() => go('/spiritual/misbaha')}>Open the misbaha</Button></div>}>There is nothing to make up here and nothing to track. Come back to this page whenever you are ready.</Empty><Remembrance /><div className="leaf mt-7 px-5 sm:px-7"><RestSwitch /></div></div>
+}
+/** Morning and evening words, and the two counters, each behind its own picture. */
+function Remembrance() {
+  const d = useNow().slice(0, 10), s = useSettings(); useColl('days'); useColl('counters')
+  const st = (w: When) => (adhkarDone(d, w) ? 'Complete' : `${s.spirit[w].length} to read`), n = (k: string) => get('counters', k)?.count ?? 0
+  return <section className="leaf pad mt-7"><h2>Remembrance</h2><div className="tiles mt-4" style={{ ['--n' as any]: 2 }}><LinkTile wide n="sabah" label="Morning adhkar" sub={st('morning')} to="/spiritual/adhkar?w=morning" /><LinkTile wide n="masaa" label="Evening adhkar" sub={st('evening')} to="/spiritual/adhkar?w=evening" /><LinkTile wide n="mesbaha" label="Misbaha" sub={n('misbaha') ? `${n('misbaha')} so far` : 'Pearls to count on'} to="/spiritual/misbaha" /><LinkTile wide n="istighfar" label="Istighfar" sub={n('istighfar') ? `${n('istighfar')} so far` : 'A quiet return'} to="/spiritual/istighfar" /></div></section>
+}
+/** Pages read with each prayer. */
+function QuranTiles({ d }: { d: string }) {
+  const s = useSettings(), day = useDay(d), { toast } = useUI(), per = s.spirit.qPages, n = PRAYERS.filter(p => day.quran?.[p.id]).length
+  return <><div className="tiles">{PRAYERS.map(p => <Tile key={p.id} n="quran" label={p.name} sub={`${per} ${per === 1 ? 'page' : 'pages'}`} aria={`${per} ${per === 1 ? 'page' : 'pages'} of Qur’an with ${p.name}`} on={!!day.quran?.[p.id]} onChange={v => { patchDay(d, { quran: { ...day.quran, [p.id]: v } }); if (v && n === 4) { fall(12); const w = praise('quran'); if (w) toast(w) } }} />)}</div><div className="mt-4"><Meter value={n} max={5} label="Qur’an pages today" /></div></>
 }
 function Prayer() {
-  const now = useNow(), t0 = now.slice(0, 10), [d, setD] = useState(t0), day = useDay(d), times = prayerTimes(d), next = d === t0 && times ? PRAYERS.find(p => times[p.id] > now) : undefined, go = useNavigate()
-  const { m, nav } = useMonth(), days = useColl('days'), n = (x: string) => Object.values(days.find(r => r.id === x)?.prayers ?? {}).filter(Boolean).length
-  return <><div className="grid gap-12 lg:grid-cols-[1fr_1.1fr]"><div>
-      <PeriodNav label={d === t0 ? 'Today' : fmt(d, 'dow')} onPrev={() => setD(addDays(d, -1))} onNext={() => d < t0 && setD(addDays(d, 1))} onToday={() => setD(t0)} />
-      <ul className="rows mt-4 border-y border-line">{PRAYERS.map(p => { const done = !!day.prayers?.[p.id]; return <li key={p.id} className="row"><Check checked={done} label={`${p.name} prayed`} onChange={v => patchDay(d, { prayers: { ...day.prayers, [p.id]: v } })} /><span className="font-display flex-1 text-xl">{p.name}{next?.id === p.id && <span className="muted small ml-3 font-sans">next</span>}</span>{times && <span className="num text-lg">{hm(times[p.id])}</span>}</li> })}</ul>
-      <p className="muted small mt-3">{times ? 'Calculated times, which can differ from your mosque by a few minutes. You can adjust each one in Preferences.' : <>Times are not shown until you choose a place. <button className="link" onClick={() => go('/spiritual/preferences')}>Choose a place</button></>}</p>
-      <div className="mt-6 border-t border-line"><RestSwitch /></div></div>
-    <div>{nav}<div className="mt-4"><MonthGrid month={m} current={t0} onPick={x => x <= t0 && setD(x)} className={x => (x === d ? '!bg-beige' : '')} label={x => `${fmt(x, 'full')}${n(x) ? `, ${n(x)} recorded` : ''}`} render={x => <span className="mt-auto flex flex-wrap gap-1">{Array.from({ length: n(x) }, (_, i) => <i key={i} className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--gold)' }} />)}</span>} /></div><p className="muted small mt-3">A dot for each prayer you recorded. Select a day to change it. Empty days are simply empty.</p></div></div></>
+  const now = useNow(), t0 = now.slice(0, 10), [d, setD] = useState(t0), day = useDay(d), times = prayerTimes(d), next = d === t0 && times ? PRAYERS.find(p => times[p.id] > now) : undefined, go = useNavigate(), s = useSettings(), { toast } = useUI()
+  const { m, nav } = useMonth(), days = useColl('days'), n = (x: string) => Object.values(days.find(r => r.id === x)?.prayers ?? {}).filter(Boolean).length, week = Array.from({ length: 7 }, (_, i) => addDays(d, i - 6)), pages = PRAYERS.filter(p => day.quran?.[p.id]).length * s.spirit.qPages
+  return <><div className="grid items-start gap-7 lg:grid-cols-[1.15fr_1fr]"><div>
+      <section className="leaf pad"><div className="flex flex-wrap items-center justify-between gap-2"><h2>Five prayers</h2><PeriodNav label={d === t0 ? 'Today' : fmt(d, 'dow')} onPrev={() => setD(addDays(d, -1))} onNext={() => d < t0 && setD(addDays(d, 1))} /></div>
+        <div className="tiles mt-4">{PRAYERS.map(p => <Tile key={p.id} arch n={p.id} label={p.name} aria={`${p.name} prayed`} sub={times ? hm(times[p.id]) : undefined} on={!!day.prayers?.[p.id]} onChange={v => { patchDay(d, { prayers: { ...day.prayers, [p.id]: v } }); if (v && n(d) === 4) { fall(); const w = praise('prayers'); if (w) toast(w) } }} />)}</div>
+        {next && times && <p className="font-display mt-4 text-center text-[1.15rem] text-wine italic">{next.name} is next, at {hm(times[next.id])}</p>}
+        <p className="muted small mt-3">{times ? 'Calculated times, which can differ from your mosque by a few minutes. You can adjust each one in Preferences.' : <>Times are not shown until you choose a place. <button className="link" onClick={() => go('/spiritual/preferences')}>Choose a place</button></>}</p></section>
+      <section className="leaf pad mt-7"><div className="flex items-baseline justify-between gap-3"><h2>Qur’an</h2><span className="muted small">{pages} of {5 * s.spirit.qPages} pages</span></div><div className="mt-4"><QuranTiles d={d} /></div><Button className="mt-5" onClick={() => go('/spiritual/mushaf')}><Ico n="quran" size={20} />{s.spirit.qPage > 1 ? `Continue at page ${s.spirit.qPage}` : 'Open the Qur’an'}</Button></section></div>
+    <div className="[&>:first-child]:mt-0"><Remembrance />
+      <section className="leaf pad mt-7"><h2>Seven days</h2><div className="mt-4 grid grid-cols-7 gap-2 text-center">{week.map((x, i) => <button type="button" key={x} onClick={() => setD(x)} aria-label={`${fmt(x, 'full')}, ${n(x)} recorded`} className="grid justify-items-center gap-2 rounded-2xl py-1"><span className="relative block h-24 w-full max-w-7 overflow-hidden rounded-full" style={{ background: 'var(--beige)' }}><i className="bar-up absolute inset-x-0 bottom-0 rounded-full" style={{ height: `${n(x) * 20}%`, animationDelay: `${i * 50}ms`, background: 'linear-gradient(var(--rose), var(--wine))', transition: 'height .7s var(--ease-out)' }} /></span><span className={cx('text-xs', x === d ? 'font-semibold text-wine' : 'text-soft')}>{fmt(x, 'dow').slice(0, 2)}</span></button>)}</div></section>
+      <div className="leaf mt-7 px-5 sm:px-7"><RestSwitch /></div></div></div>
+    <Section title="The month"><div className="leaf pad"><div className="flex justify-center">{nav}</div><div className="mx-auto mt-4 max-w-2xl"><MonthGrid month={m} current={t0} onPick={x => { if (x <= t0) { setD(x); scrollTo({ top: 0, behavior: 'smooth' }) } }} className={x => (x === d ? '!bg-beige' : '')} label={x => `${fmt(x, 'full')}${n(x) ? `, ${n(x)} recorded` : ''}`} render={x => <span className="mt-auto flex flex-wrap gap-1">{Array.from({ length: n(x) }, (_, i) => <i key={i} className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--gold)' }} />)}</span>} /></div><p className="muted small mt-3">A dot for each prayer you recorded. Select a day to change it. Empty days are simply empty.</p></div></Section></>
 }
 
 /* ---------- adhkar ---------- */
 type When = 'morning' | 'evening'
 const textOf = (z: Dhikr, w: When) => (w === 'evening' && z.evening ? { ...z, ...z.evening } : z)
 function Adhkar() {
-  const s = useSettings(), now = useNow(), d = now.slice(0, 10), day = useDay(d), [w, setW] = useState<When>(+now.slice(11, 13) >= 3 && +now.slice(11, 13) < 14 ? 'morning' : 'evening'), [i, setI] = useState(0), [pick, setPick] = useState(false)
+  const s = useSettings(), now = useNow(), d = now.slice(0, 10), day = useDay(d), q = new URLSearchParams(location.hash.split('?')[1] ?? '').get('w') as When | null, { toast } = useUI(), [w, setW] = useState<When>(q === 'morning' || q === 'evening' ? q : +now.slice(11, 13) >= 3 && +now.slice(11, 13) < 14 ? 'morning' : 'evening'), [i, setI] = useState(0), [pick, setPick] = useState(false)
   const list = s.spirit[w].map(id => ADHKAR.find(a => a.id === id)!).filter(Boolean), z = list[Math.min(i, list.length - 1)], c = day.adhkar?.[w] ?? {}, doneN = list.filter(a => (c[a.id] ?? 0) >= a.count).length
   const set = (id: string, n: number) => patchDay(d, { adhkar: { ...day.adhkar, [w]: { ...c, [id]: n } } })
   if (!z) return null
   const x = textOf(z, w), n = c[z.id] ?? 0, full = n >= z.count
-  const tap = () => { if (full) return; if (s.spirit.vibrate) navigator.vibrate?.(n + 1 >= z.count ? [40, 60, 40] : 12); set(z.id, n + 1) }
+  const tap = (e: React.MouseEvent) => { if (full) return; if (n + 1 >= z.count) burst(e.currentTarget); if (s.spirit.vibrate) navigator.vibrate?.(n + 1 >= z.count ? [40, 60, 40] : 12); set(z.id, n + 1); if (n + 1 >= z.count && doneN === list.length - 1) { fall(); const p = praise('adhkar'); if (p) toast(p) } }
   return <><div className="flex flex-wrap items-center justify-between gap-4"><Chips label="Time of day" value={w} onChange={v => { if (v) { setW(v); setI(0) } }} options={[['morning', 'Morning adhkar'], ['evening', 'Evening adhkar']]} /><Button v="text" onClick={() => setPick(!pick)}>{pick ? 'Done choosing' : 'Choose the five'}</Button></div>
     {pick ? <Picker w={w} /> : <>
-      <ol className="mt-6 flex gap-2" aria-label="The five adhkar">{list.map((a, j) => <li key={a.id} className="flex-1"><button aria-label={`${j + 1}. ${a.title}${(c[a.id] ?? 0) >= a.count ? ', complete' : ''}`} aria-current={a === z ? 'step' : undefined} onClick={() => setI(j)} className="block w-full py-3"><span className="block h-[3px] rounded-full transition-colors" style={{ background: a === z ? 'var(--wine)' : (c[a.id] ?? 0) >= a.count ? 'var(--gold)' : 'var(--line)' }} /></button></li>)}</ol>
-      <article className="leaf pad mt-3"><header className="flex items-start justify-between gap-4"><h2>{z.title}</h2><Audio key={z.id} z={z} /></header>
+      <ol className="mt-6 flex justify-between gap-2" aria-label="The five adhkar">{list.map((a, j) => { const ok = (c[a.id] ?? 0) >= a.count; return <li key={a.id} className="flex flex-1 items-center gap-2 last:flex-none"><button aria-label={`${j + 1}. ${a.title}${ok ? ', complete' : ''}`} aria-current={a === z ? 'step' : undefined} onClick={() => setI(j)} className={cx('num grid h-12 w-12 flex-none place-items-center rounded-full border text-lg transition-all duration-300 active:scale-90', ok ? 'text-[#fbf3e6]' : a === z ? 'border-wine bg-[var(--blush)] text-wine' : 'border-line bg-leaf text-soft', a === z && 'scale-110 shadow-md')} style={ok ? { background: 'radial-gradient(circle at 35% 28%, #d98a92, #842036 45%, #4a0f1e)', borderColor: a === z ? 'var(--gold)' : '#4a0f1e' } : undefined}>{ok ? <Ico n="check" size={20} sw={1.8} /> : j + 1}</button>{j < list.length - 1 && <i className="h-px flex-1" style={{ background: 'var(--gold)', opacity: .55 }} />}</li> })}</ol>
+      <article key={z.id} className="leaf pad mt-5"><header className="flex items-start justify-between gap-4"><h2 className="flex items-center gap-3"><Ico n={w === 'morning' ? 'sabah' : 'masaa'} size={30} sw={1.2} className="text-gold" />{z.title}</h2><Audio key={z.id} z={z} /></header>
         <p className="arabic mt-6 whitespace-pre-line" lang="ar" dir="rtl">{x.ar}</p>
         <p className="measure mt-7 whitespace-pre-line italic">{x.tl}</p><p className="measure mt-5 whitespace-pre-line">{x.en}</p>
         <p className="muted small mt-6">{z.ref}. <ExtLink href={z.url}>Read it on sunnah.com</ExtLink></p>
@@ -91,9 +113,9 @@ function Counter({ kind }: { kind: 'misbaha' | 'istighfar' }) {
   const keep = () => { const e = put('dhikrlog', { kind, at: now, phrase: r.phrase, count: r.count, target }), was = r.count; up({ count: 0 }); toast('Kept in your history.', () => { del('dhikrlog', e.id); up({ count: was }) }) }
   const today = log.filter(x => x.at.slice(0, 10) === now.slice(0, 10)).reduce((t, x) => t + x.count, 0) + r.count
   return <div className="grid gap-12 lg:grid-cols-[1.15fr_1fr]"><div>
-      <button onClick={tap} aria-label={`Count one. ${r.count}${target ? ` of ${target}` : ''}`} className="leaf relative mx-auto block aspect-square w-full max-w-[30rem] touch-manipulation select-none active:scale-[0.995]">
-        <svg viewBox="0 0 400 400" className="absolute inset-0" aria-hidden><circle cx="200" cy="200" r="166" fill="none" stroke="var(--line)" />{Array.from({ length: beads }, (_, i) => { const a = (i / beads) * 2 * Math.PI - Math.PI / 2, on = i < lit; return <circle key={i} cx={200 + 166 * Math.cos(a)} cy={200 + 166 * Math.sin(a)} r={i % 11 === 0 ? 13 : 11} fill={on ? 'var(--wine)' : 'var(--beige)'} stroke={on ? 'var(--gold)' : 'var(--taupe)'} strokeWidth="1" style={{ transition: 'fill .25s' }} /> })}</svg>
-        <span className="absolute inset-0 grid place-content-center justify-items-center px-[22%]">{ph && <span className="arabic !text-center !leading-relaxed" lang="ar">{ph.ar}</span>}<span className="num mt-1 text-[clamp(4rem,18vw,6.5rem)]">{r.count}</span><span className="muted mt-2">{target ? (r.count >= target ? 'Target reached' : `of ${target}`) : 'Tap anywhere'}</span></span></button>
+      <section className="leaf pad">{ph && <p className="arabic !text-center !leading-relaxed" lang="ar">{ph.ar}</p>}
+        <button onClick={e => { tap(); if (target && r.count + 1 === target) { burst(e.currentTarget); fall(12) } }} aria-label={`Count one. ${r.count}${target ? ` of ${target}` : ''}`} className="beads relative mx-auto mt-3 block w-full max-w-[22rem] touch-manipulation select-none rounded-[40px]"><Strand lit={lit} />
+          <span className="absolute inset-x-0 top-0 bottom-[27.3%] grid place-content-center justify-items-center"><span className="num text-[clamp(4rem,18vw,5.6rem)] text-wine"><Roll v={r.count} /></span><span className="muted mt-2">{target ? (r.count >= target ? 'Target reached' : `of ${target}`) : 'Tap anywhere'}</span></span></button></section>
       <div className="mt-5 flex flex-wrap justify-center gap-3"><Button disabled={!r.count} onClick={keep}>Finish and keep</Button><Button v="quiet" disabled={!r.count} onClick={() => up({ count: r.count - 1 })}><Undo2 size={16} />Take one back</Button><Button v="quiet" disabled={!r.count} onClick={async () => { if (await ask({ title: 'Start again from zero?', body: `Your count of ${r.count} will not be kept in the history.`, yes: 'Reset' })) up({ count: 0 }) }}><RotateCcw size={16} />Reset</Button></div></div>
     <div><h2>{r.phrase}</h2>{ph && <p className="muted mt-2">{ph.en}.{ph.src && <> <ExtLink href={ph.src}>Source</ExtLink></>}</p>}
       <div className="mt-6"><Chips label="Words" value={r.phrase} onChange={v => v && up({ phrase: v })} options={[...PHRASES[kind].map(p => p.t), ...(ph ? [] : [r.phrase])]} /></div>
@@ -107,9 +129,10 @@ function Counter({ kind }: { kind: 'misbaha' | 'istighfar' }) {
 /* ---------- Qur'an ---------- */
 const QF: F[] = [{ k: 'date', label: 'Day', t: 'date', req: true }, { k: 'pages', label: 'Pages read', t: 'number', half: true, min: 0, step: 0.5 }, { k: 'page', label: 'Now at page', t: 'number', half: true, min: 1, max: 604, hint: 'In the 604-page Madinah mushaf.' }, { k: 'place', label: 'Surah or passage', ph: 'Al-Kahf, 1 to 10' }, { k: 'note', label: 'What stayed with you', t: 'area' }]
 function Quran() {
-  const now = useNow(), l = useSorted('quran', 'date', true), [f, set] = useState<any>(null), at = l.find(x => x.page)?.page ?? 0, { toast } = useUI(), mo = now.slice(0, 7)
-  return <><div className="flex flex-wrap items-end justify-between gap-5"><div><p className="num text-5xl">{at ? `Page ${at}` : 'Not started'}</p><p className="muted mt-2">{at ? 'where you left off, of 604' : 'Begin on any page you like'}</p></div><Button onClick={() => set({ date: now.slice(0, 10) })}><Plus size={16} />Record reading</Button></div>
-    <div className="mt-5"><Meter value={at} max={604} label="Place in the Qur’an" /></div>
+  const now = useNow(), z = useSettings().spirit, go = useNavigate(), l = useSorted('quran', 'date', true), [f, set] = useState<any>(null), at = l.find(x => x.page)?.page ?? 0, { toast } = useUI(), mo = now.slice(0, 7)
+  return <><div className="leaf pad"><div className="flex flex-wrap items-end justify-between gap-5"><div className="flex items-center gap-4"><Ico n="quran" size={54} sw={.8} className="text-gold" /><div><p className="num text-[clamp(2rem,1.5rem+2.5vw,3rem)]">{at ? `Page ${at}` : 'Not started'}</p><p className="muted mt-2">{at ? 'where you left off, of 604' : 'Begin on any page you like'}</p></div></div><div className="flex flex-wrap gap-3"><Button v="quiet" onClick={() => set({ date: now.slice(0, 10) })}><Plus size={16} />Record reading</Button><Button onClick={() => go('/spiritual/mushaf')}><Ico n="quran" size={20} />{z.qPage > 1 ? `Continue at page ${z.qPage}` : 'Open the Qur’an'}</Button></div></div>
+    <div className="mt-5"><Meter value={at} max={604} label="Place in the Qur’an" /></div></div>
+    <section className="leaf pad mt-7"><div className="flex flex-wrap items-center justify-between gap-3"><h2>With each prayer</h2><label className="muted small flex items-center gap-2">Pages each time <Select aria-label="Pages each time" className="!w-auto" value={String(z.qPages)} onChange={v => setSettings({ spirit: { qPages: +v } })} options={['1', '2', '3', '4', '5', '10', '20']} /></label></div><div className="mt-4"><QuranTiles d={now.slice(0, 10)} /></div></section>
     <Section title="Readings">{l.length ? <><p className="muted mb-3">{+l.filter(x => x.date.startsWith(mo)).reduce((t, x) => t + (+x.pages || 0), 0).toFixed(1)} pages this month.</p><ul className="rows border-y border-line">{l.map(x => <li key={x.id}><button className="row w-full text-left hover:text-wine" onClick={() => set(x)}><span className="w-24 flex-none">{fmt(x.date, 'short')}</span><span className="flex-1">{x.place || (x.page ? `To page ${x.page}` : 'Reading')}<span className="muted small block">{[x.pages && `${x.pages} ${x.pages === 1 ? 'page' : 'pages'}`, x.note].filter(Boolean).join('. ')}</span></span></button></li>)}</ul></> : <Empty title="Nothing recorded yet" pose="read">A single verse is worth writing down here.</Empty>}</Section>
     {f && <RecForm title={f.id ? 'Edit reading' : 'Record reading'} fields={QF} value={f} onClose={() => set(null)} onDelete={f.id ? () => del('quran', f.id) : undefined} check={v => (v.page && (+v.page < 1 || +v.page > 604) ? 'The page should be between 1 and 604.' : undefined)} onSave={v => { put('quran', v); toast('Saved.') }} />}</>
 }

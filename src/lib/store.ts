@@ -112,21 +112,22 @@ export async function putPhoto(file: Blob, max = 1600): Promise<string> {
 
 /* ---------- settings ---------- */
 export const DEFAULTS = {
-  onboarded: false, sample: false, name: '', photo: '', tz: 'auto', theme: 'ivory', cover: 'roses', mascot: true,
+  edition: 2, onboarded: false, sample: false, name: '', photo: '', tz: 'auto', theme: 'ivory', cover: 'roses', mascot: true, motion: 'full', kind: true,
+  sound: { kind: 'auto', vol: 0.5, mins: 30 },
   heightCm: '', weightKg: '', profession: '',
   shiftStart: '19:00', shiftEnd: '07:00', nightsPerWeek: 3,
   wakeFree: '10:00', wakeWork: '11:00', wakeAfterNight: '15:00', sleepHours: 8,
-  water: { goal: 2000, cups: [200, 330, 500], vessel: 'carafe', remind: false, every: 120 },
+  water: { goal: 2000, cups: [200, 330, 500], vessel: 'vase', remind: false, every: 120 },
   walk: { work: 15, recovery: 10, free: 30, week: 120, step: 65, level: 'new' },
   fit: { perWeek: 3, level: 1, prefer: 'home', minSleep: 6, avoid: '' },
   skin: { type: '', concerns: '', notes: '' },
   cycle: { on: true, length: 28, period: 5, discreet: false, onHome: false, mode: 'auto' },
-  spirit: { on: true, prayers: true, remind: false, pause: false, lat: '', lng: '', method: 'MuslimWorldLeague', madhab: 'shafi', adjust: {} as Record<string, number>, vibrate: true, morning: ['kursi', 'bika', 'sayyid', 'bismillah', 'subhan'], evening: ['quls', 'bika', 'sayyid', 'bismillah', 'kalimat'] },
+  spirit: { on: true, prayers: true, remind: false, pause: false, lat: '', lng: '', method: 'MuslimWorldLeague', madhab: 'shafi', adjust: {} as Record<string, number>, vibrate: true, qPages: 2, qPage: 1, qSize: 28, morning: ['kursi', 'bika', 'sayyid', 'bismillah', 'subhan'], evening: ['quls', 'bika', 'sayyid', 'bismillah', 'kalimat'] },
   currency: 'TND', budget: 0, expenseCats: ['Home', 'Groceries', 'Transport', 'Health', 'Beauty & care', 'Clothing', 'Books & cinema', 'Going out', 'Family & gifts', 'Subscriptions', 'Other'], payMethods: ['Cash', 'Card', 'Transfer'],
   movieDay: 2, movieTime: '20:30', tmdbKey: '',
   reader: { size: 19, margin: 8, theme: 'sepia', face: 'read' },
-  modules: { pet: false, work: false, wellness: true, vision: true, cinema: true, library: true, finance: true, dates: true, memories: true, review: true },
-  widgets: ['priorities', 'overview', 'water', 'movement', 'reflection', 'sections'], hiddenWidgets: [] as string[],
+  modules: { pet: false, work: false, wellness: true, vision: true, cinema: true, library: true, finance: true, dates: true, memories: true, review: true, habits: true, wishes: true, groceries: true },
+  widgets: ['priorities', 'overview', 'habits', 'water', 'movement', 'reflection', 'sections'], hiddenWidgets: [] as string[],
   templates: null as any, lock: null as null | { salt: string; hash: string; scope: 'all' | 'cycle' }, notify: false,
   pendingSleep: '', lastBackup: '',
 }
@@ -136,7 +137,12 @@ const isObj = (x: any) => x && typeof x === 'object' && !Array.isArray(x)
 const merge = (a: any, b: any): any => { const o = { ...a }; for (const k in b) o[k] = isObj(a?.[k]) && isObj(b[k]) ? merge(a[k], b[k]) : b[k]; return o }
 function readSettings(): Settings {
   let s = DEFAULTS
-  try { s = merge(DEFAULTS, JSON.parse(localStorage.getItem(KEY) ?? '{}')) } catch { /* unreadable settings fall back to defaults */ }
+  try {
+    const was = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+    s = merge(DEFAULTS, was)
+    // Journals from the first edition meet the new vase and the habits card in their proper places.
+    if (localStorage.getItem(KEY) && !was.edition) { if (s.water.vessel === 'carafe') s = { ...s, water: { ...s.water, vessel: 'vase' } }; if (!s.widgets.includes('habits')) { const w = [...s.widgets]; w.splice(2, 0, 'habits'); s = { ...s, widgets: w } } }
+  } catch { /* unreadable settings fall back to defaults */ }
   setZone(s.tz)
   return s
 }
